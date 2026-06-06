@@ -146,6 +146,22 @@ Official cards use MIFARE lock bits and OTP bytes to prevent writing. Write comm
 - [tomisawesome.com](https://www.tomisawesome.com/thoughts/2025/11/05/how-to-make-custom-yoto-cards/) — Custom card guide
 - [axrs.dev](https://axrs.dev/blog/2025-06-15-custom-yoto-nfc-cards/) — Custom NFC card research
 
+## Known Limitations
+
+### Signature Algorithm
+
+The exact algorithm used to generate Yoto card URL signatures remains **unidentified**. Extensive brute-force attempts with common hash and HMAC algorithms found no matches. Reverse engineering likely requires:
+- Access to the Yoto Android app APK (for client-side validation code)
+- Multiple official card URLs for pattern analysis
+- Firmware dump from a Yoto Player
+
+### Card Writing Tests
+
+Writing to blank cards is implemented but **untested** because no blank MIFARE Ultralight EV1 48-byte cards were available. To test:
+1. Obtain blank MIFARE Ultralight EV1 48-byte cards (not 512-byte NTAG cards)
+2. Run `python3 yoto_writer.py <url>` or `python3 yoto_cloner.py`
+3. Verify with `python3 yoto_dumper.py`
+
 ## License
 
 This project is for educational and research purposes. Respect copyright and Yoto's terms of service.
