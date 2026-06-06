@@ -1,0 +1,4 @@
+pyscard>=2.0.0
+ndeflib>=0.3.0
+requests>=2.28.0
+beautifulsoup4>=4.11.0
