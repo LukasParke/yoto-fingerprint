@@ -12,6 +12,22 @@ env/
 # Card dumps
 dumps/
 
+# Proprietary / sensitive assets (APKs, firmware dumps, decompiled sources)
+*.apk
+*.xapk
+*.apks
+*.bin
+apk/
+apk_extracted/
+xapk_extracted/
+firmware/
+tmp_apk_336/
+
+# Real card databases (must be user-provided, never committed)
+card_database.json
+corpus.json
+corpus_validation.json
+
 # IDE
 .idea/
 .vscode/

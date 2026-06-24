@@ -70,7 +70,7 @@ def main():
 
     if not args.url:
         print("Usage: python3 yoto_validator.py <yoto_url>")
-        print("Example: python3 yoto_validator.py 'https://yoto.io/1Xgoz?84j4C-EM00FN=c9s6VNMzGzOqh'")
+        print("Example: python3 yoto_validator.py 'https://yoto.io/ABCD1?84ExAmPlPaRa=AbCdEfGhIjKlM'")
         sys.exit(1)
 
     print("=" * 60)

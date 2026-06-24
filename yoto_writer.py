@@ -78,7 +78,7 @@ def write_page_direct(conn, page, data):
     return sw1 == 0x90
 
 
-def write_card(url, use_direct=False):
+def write_card(url, use_direct=False, auto_confirm=False):
     """Write Yoto URL to a blank MIFARE Ultralight card."""
     r = readers()
     if not r:
@@ -129,11 +129,12 @@ def write_card(url, use_direct=False):
         print(f"    Page {page_num:02d}: {page_data.hex()}")
 
     # Confirm
-    confirm = input("\n[?] Proceed with write? This may permanently alter the card. [y/N] ")
-    if confirm.lower() != 'y':
-        print("[-] Aborted.")
-        conn.disconnect()
-        return False
+    if not auto_confirm:
+        confirm = input("\n[?] Proceed with write? This may permanently alter the card. [y/N] ")
+        if confirm.lower() != 'y':
+            print("[-] Aborted.")
+            conn.disconnect()
+            return False
 
     # Write pages
     success = True
@@ -170,6 +171,7 @@ def main():
     parser = argparse.ArgumentParser(description="Write Yoto-format NDEF data to NFC cards")
     parser.add_argument("url", help="Yoto URL to write (e.g., https://yoto.io/XXXXX?AAAAAA-BBBBBB=CCCCCCCCCCCCC)")
     parser.add_argument("--direct", action="store_true", help="Use direct MIFARE WRITE command instead of PC/SC")
+    parser.add_argument("--yes", action="store_true", help="Skip confirmation prompt")
     args = parser.parse_args()
 
     print("=" * 70)
@@ -178,7 +180,7 @@ def main():
     print("WARNING: Only use on blank/test cards. Official cards are usually locked.")
     print("=" * 70)
 
-    write_card(args.url, use_direct=args.direct)
+    write_card(args.url, use_direct=args.direct, auto_confirm=args.yes)
 
 
 if __name__ == "__main__":

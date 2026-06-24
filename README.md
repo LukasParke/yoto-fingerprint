@@ -2,20 +2,27 @@
 
 Comprehensive reverse-engineering toolkit and technical specification for Yoto NFC cards.
 
+> **Purpose:** This repository is provided for **educational, learning, and security research purposes only**. It documents NFC and API behavior observed from publicly available hardware in order to understand how the Yoto platform works, and to support responsible research into device and protocol security.
+>
+> Much of the hardware exploration and methodology here is informed by the excellent community work in the [Adafruit guide: Hacking the Yoto Music Players](https://learn.adafruit.com/hacking-the-yoto-music-players/circuitpython-helper-library), which demonstrates reading and writing Yoto NFC cards with CircuitPython.
+>
+> Please use this knowledge responsibly and in accordance with Yoto's terms of service.
+
 ## Overview
 
 This project contains tools and documentation for understanding, analyzing, and working with Yoto Player NFC cards at a hardware and platform level.
 
 **Key findings:**
 - Yoto cards are **MIFARE Ultralight** NFC tags with standard NDEF URI records
-- URLs contain a **server-validated signature** required for content access
+- URLs contain a **server-validated per-card signature** required for official content access
 - Physical cards are **factory write-locked** with anti-cloning measures
-- Player validation is multi-layered: **UID whitelist** + **account checks** + **signature validation**
+- The player sends the **full URL (including query params)** to the server for validation
+- **Cloning works** for offline/cached content; creating new official card signatures requires the server signing key
 
 ## Hardware Used
 
 - **Reader:** ACS ACR1252 Dual Reader (PC/SC compliant)
-- **Card analyzed:** Official Yoto card — "The Pigeon Finds a Hot Dog!"
+- **Cards analyzed:** 4 official Yoto cards + 1 blank MIFARE Ultralight EV1
 
 ## Installation
 
@@ -33,109 +40,90 @@ sudo systemctl start pcscd
 
 ## Tools
 
-### yoto_dumper.py
+| Tool | Purpose | Docs |
+|------|---------|------|
+| `yoto_full_dumper.py` | Read and analyze NFC cards | [TOOLS.md](docs/TOOLS.md#2-yoto_full_dumperpy) |
+| `yoto_writer.py` | Write URL to blank card | [TOOLS.md](docs/TOOLS.md#3-yoto_writerpy) |
+| `yoto_batch_writer.py` | Write multiple cards interactively | [TOOLS.md](docs/TOOLS.md#4-yoto_batch_writerpy) |
+| `analyze_firmware.py` | Search firmware dump for strings | [TOOLS.md](docs/TOOLS.md#5-analyze_firmwarepy) |
 
-Read and comprehensively analyze a Yoto NFC card.
-
-```bash
-python3 yoto_dumper.py
-```
-
-Outputs:
-- ATR and card type identification
-- UID extraction
-- Full 16-page memory dump
-- NDEF TLV and record parsing
-- URL structure analysis
-- Write-protection tests
-
-### yoto_analyzer.py
-
-Fetch and analyze the Yoto share page for a given card URL.
+### Quick Start
 
 ```bash
-# Basic analysis
-python3 yoto_analyzer.py "https://yoto.io/1Xgoz?84j4C-EM00FN=c9s6VNMzGzOqh"
+# Read a card
+python3 yoto_full_dumper.py
 
-# Include signature validation tests
-python3 yoto_analyzer.py "https://yoto.io/1Xgoz?84j4C-EM00FN=c9s6VNMzGzOqh" --test-sig
+# Write a URL to a blank card
+python3 yoto_writer.py "https://share.yoto.co/p/EXAMP?p=AbCdEfGhIjKlM" --yes
 
-# Extract track download URLs
-python3 yoto_analyzer.py "https://yoto.io/1Xgoz?84j4C-EM00FN=c9s6VNMzGzOqh" --extract-tracks
+# Batch dump cards to JSON
+python3 yoto_full_dumper.py --batch 10 --json cards.json
 ```
 
-### yoto_writer.py
-
-Write Yoto-format NDEF data to a blank MIFARE Ultralight card.
-
-```bash
-python3 yoto_writer.py "https://yoto.io/XXXXX?AAAAAA-BBBBBB=CCCCCCCCCCCCC"
-```
-
-**WARNING:** Only use on blank/test cards. Official cards are factory-locked and cannot be rewritten.
-
-### yoto_cloner.py
-
-Clone a Yoto card byte-for-byte to a blank MIFARE Ultralight card. Supports single-reader (swap cards) or dual-reader (direct clone) setups.
-
-```bash
-python3 yoto_cloner.py
-```
-
-**Use case:** Copy a MYO donor card to cheaper blank cards using the cache-based workaround documented in [SPECIFICATION.md](SPECIFICATION.md).
-
-### yoto_validator.py
-
-Validate a Yoto card URL without physical NFC hardware.
-
-```bash
-python3 yoto_validator.py "https://yoto.io/1Xgoz?84j4C-EM00FN=c9s6VNMzGzOqh"
-```
-
-Checks server-side signature validation and returns content metadata.
-
-### yoto_batch_dumper.py
-
-Interactively dump multiple Yoto cards to JSON files.
-
-```bash
-python3 yoto_batch_dumper.py
-```
-
-Place a card, press Enter to save, repeat. Files are saved to `dumps/` with UID and timestamp.
+See [TOOLS.md](docs/TOOLS.md) for complete documentation including APDU reference and common patterns.
 
 ## Documentation
 
-See [SPECIFICATION.md](SPECIFICATION.md) for the complete technical specification covering:
+The project includes comprehensive documentation in the `docs/` directory:
 
-- Card hardware and memory layout
-- NDEF data format
-- URL structure and signature analysis
-- Server-side and player-side validation
-- Content delivery architecture
-- Cloning workarounds and limitations
-- Known unknowns
+| Document | Contents |
+|----------|----------|
+| [SPECIFICATION.md](SPECIFICATION.md) | Master technical specification — hardware, NDEF, URLs, validation |
+| [docs/CARDS_ANALYZED.md](docs/CARDS_ANALYZED.md) | Complete raw dumps of all analyzed cards |
+| [docs/APK_ANALYSIS.md](docs/APK_ANALYSIS.md) | Full APK reverse engineering — NFC write flow, API endpoints |
+| [docs/FIRMWARE_ANALYSIS.md](docs/FIRMWARE_ANALYSIS.md) | ESP32 firmware dump analysis — CR95HF chip, API strings |
+| [docs/SIGNATURE_ANALYSIS.md](docs/SIGNATURE_ANALYSIS.md) | Deep dive into the signature mechanism |
+| [docs/API_ENDPOINTS.md](docs/API_ENDPOINTS.md) | Complete catalog of all discovered API endpoints |
+| [docs/PLAYER_ARCHITECTURE.md](docs/PLAYER_ARCHITECTURE.md) | Player hardware and software architecture |
+| [docs/NDEF_FORMAT.md](docs/NDEF_FORMAT.md) | NDEF encoding specification with byte-level breakdowns |
+| [docs/CARD_WRITING.md](docs/CARD_WRITING.md) | Guide to reading, writing, and cloning cards |
+| [docs/TOOLS.md](docs/TOOLS.md) | Complete tool documentation and APDU reference |
+| [docs/APK_WRITE_VALIDATION.md](docs/APK_WRITE_VALIDATION.md) | Exact mechanism of APK card write validation |
+| [docs/FIRMWARE_CARD_VALIDATION.md](docs/FIRMWARE_CARD_VALIDATION.md) | How the player decides to play a card |
+| [docs/SELF_HOSTED_YOTO_CLOUD.md](docs/SELF_HOSTED_YOTO_CLOUD.md) | Service design for self-hosting Yoto cloud |
+| [docs/FIRMWARE_COMPLETE_ANALYSIS.md](docs/FIRMWARE_COMPLETE_ANALYSIS.md) | Complete firmware dump analysis — all functions, strings, URLs |
+| [docs/FIRMWARE_MODIFICATION_GUIDE.md](docs/FIRMWARE_MODIFICATION_GUIDE.md) | Practical guide to reading, patching, and reflashing firmware |
+| [docs/OTA_GUIDE.md](docs/OTA_GUIDE.md) | Complete OTA system analysis and firmware deployment guide |
 
 ## Key Discoveries
 
-### URL Signature is Global
+### URL Signature is Per-Card (Not Global)
 
-The query parameter signature on Yoto card URLs validates **independently of the card ID**. The same signature returns `isPhysicalCard: true` for any card ID, including non-existent ones.
+The query parameter signature on Yoto card URLs is **bound to the specific card ID**. Cross-combination tests prove:
+- Card A's signature + Card A's ID → `isPhysicalCard=true`, content served
+- Card A's signature + Card B's ID → `isPhysicalCard=true`, **no content**
 
-However, content is only served when both the signature is valid **AND** the card ID exists in Yoto's catalog.
+The signature is validated server-side; without the signing key, new signatures cannot be generated.
 
-### Player Doesn't Send Query Params
+### APK Contains NFC Card Writing
 
-When requesting playback via MQTT/API, the Yoto Player only sends:
-```json
-{"uri": "https://yoto.io/<card_id>"}
+The Yoto Android app contains a complete NFC writing implementation. The "Link by Phone" flow:
+1. Reads existing URL from MYO card
+2. Calls authenticated API: `GET /card/{id}/linkUrl/user?uid={uid}&originalUrl={url}`
+3. Server returns signed URL
+4. App writes URL to card via `Ndef.writeNdefMessage()`
+
+**The app does NOT generate signatures locally.**
+
+### Player Sends Full URL Including Query Params
+
+Firmware analysis reveals the player sends the **complete original URL** to the API:
+```
+GET https://api.yotoplay.com/card/<cardId>/linkUrl?uid=<device_uid>&originalUrl=<full_url>
 ```
 
-Query parameters are stripped. This suggests player validation focuses on UID and account ownership rather than URL signature.
+The server validates the signature in `originalUrl` before returning content.
 
-### Write Protection
+### Blank Card Writing Verified
 
-Official cards use MIFARE lock bits and OTP bytes to prevent writing. Write commands return success but data does not change — indicating a factory-level lock or anti-tamper silicon.
+We successfully wrote an official card's URL to a blank MIFARE Ultralight EV1 card. The written card:
+- Presents the correct NDEF URI record
+- Is readable by standard NFC tools
+- Contains the full URL including signature
+
+### NFC Chip: CR95HF
+
+The Yoto Mini v2 firmware explicitly references the **STMicroelectronics CR95HF** NFC controller, not the more common PN532.
 
 ## Credits & References
 
@@ -145,23 +133,30 @@ Official cards use MIFARE lock bits and OTP bytes to prevent writing. Write comm
 - [yack-order/yoto-archival-downloader](https://github.com/yack-order/yoto-archival-downloader) — Archival downloader
 - [tomisawesome.com](https://www.tomisawesome.com/thoughts/2025/11/05/how-to-make-custom-yoto-cards/) — Custom card guide
 - [axrs.dev](https://axrs.dev/blog/2025-06-15-custom-yoto-nfc-cards/) — Custom NFC card research
+- [Adafruit Yoto Hacking Guide](https://learn.adafruit.com/hacking-yoto-music-players) — Firmware dump methodology
 
 ## Known Limitations
 
 ### Signature Algorithm
 
-The exact algorithm used to generate Yoto card URL signatures remains **unidentified**. Extensive brute-force attempts with common hash and HMAC algorithms found no matches. Reverse engineering likely requires:
-- Access to the Yoto Android app APK (for client-side validation code)
-- Multiple official card URLs for pattern analysis
-- Firmware dump from a Yoto Player
+The exact algorithm used to generate Yoto card URL signatures remains **unidentified** and is **server-side only** (HMAC or similar). Reverse engineering likely requires:
+- Access to Yoto's server signing key (infeasible)
+- 20-50+ card URLs for statistical pattern analysis
 
-### Card Writing Tests
+With only 4 data points, cryptographic pattern identification is impossible. The APK confirms signatures are fetched from the server — no generation code exists client-side.
 
-Writing to blank cards is implemented but **untested** because no blank MIFARE Ultralight EV1 48-byte cards were available. To test:
-1. Obtain blank MIFARE Ultralight EV1 48-byte cards (not 512-byte NTAG cards)
-2. Run `python3 yoto_writer.py <url>` or `python3 yoto_cloner.py`
-3. Verify with `python3 yoto_dumper.py`
+### Card Writing
+
+Writing to blank cards is **implemented and tested** on MIFARE Ultralight EV1 48-byte cards. Official cards remain unwritable due to factory lock bits. Creating new valid card signatures requires server access (via the Yoto app or API).
 
 ## License
 
-This project is for educational and research purposes. Respect copyright and Yoto's terms of service.
+This project is for educational and research purposes. Respect copyright and Yoto's terms of service. The sample card data in this repository is synthetic and is intended for documentation and testing only; it does not correspond to live card signatures or purchased content.
+
+### Proprietary / Sensitive Files Not Included
+
+The following items are intentionally excluded from this repository and must be obtained/provided by the user:
+- Yoto Android APK files (proprietary)
+- Yoto player firmware dumps (proprietary)
+- Decompiled APK source trees (copyrighted)
+- Real card databases (`card_database.json`, `corpus.json`, etc.) — these may contain purchased card credentials and must not be shared publicly
